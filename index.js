@@ -1,12 +1,19 @@
+import { connect } from './company.js'
+import { navigationService } from './navigation.js'
+import { openFlow } from './flow.js'
+
 export const name = 'dsh-position-tasks'
 export const inject = ['positions']
 export const provide = 'positionTasks'
 
-// Return indices within this snapshot only. No copy of a card or session survives a refresh.
+// Legacy groups and children return indices within the supplied snapshot.
 export function taskView(positions) {
   if (positions?.version !== 1) throw Error('Expected positions v1')
   return Object.freeze({
     version: 1,
+    ...navigationService(),
+    openFlow: options => openFlow(positions, options),
+    connect: options => connect(positions, options),
     // The adapter supplies a verified seat and a single device's SDK snapshot.
     // A run ending is not a decision on the underlying company card.
     children(seat, cards, {deviceId,events}) {
