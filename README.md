@@ -82,6 +82,29 @@ if (ticket) {
 
 `recorded` 后下一岗位收到变化通知。`duplicate` 不重复推进。`conflict`、`rejected` 和 `stale` 需回查原件。若岗位尚未空闲或宿主重启，保留原回执并重新核对同一动作，不重派业务。运行时按公司、模板、发布版本、岗位规则、卡片版本和阶段隔离。用 `flow.history(project,id,version)` 追溯该版全部历史。只有当前票据的 `previous` 可作本轮汇报依据。终态由公司可信来源提交。
 
+## 按项目规则流转成员回执
+
+宿主用 `ctx.positionTasks.openMemberFlow({path,verifyReport})` 打开私有 SQLite 账本。每个公司独立保存，重启时复用同一路径。三个接口都是同步调用。
+
+- `flow.observe(input)` 返回当前步骤、普通岗位列表、下一岗、原因、动作编号及本轮事件。相同状态重复读取不追加记录。只传当前原单及有效规则，按项目和卡号隔离。版本、阶段代次、状态、发布或规则内容变化后从第一岗重新核实。宿主每次修改规则配置时递增 `input.revision`，包括停用再启用。该值为非负安全整数，默认 0。
+- `flow.report(input,receipt)` 核对当前动作、岗位和结论。先由宿主核实真实操作人、原件和证据，只有同步的 `verifyReport(input,receipt)` 精确返回 `true` 才记录。结果为 `recorded`、`duplicate`、`conflict`、`stale` 或 `rejected`。动作编号用于去重，不授予执行权。
+- `flow.close()` 关闭账本。插件不发送消息、不启动任务，也不改变原单。
+
+```js
+const input = {
+  release, project:'Demo', id:'T-1', version:1, epoch:1, revision:1, status:'todo',
+  sourceVerified, busy, deviceReady,
+  rule:{id:'delivery', name:'交付复核', kind:'feature', project:'Demo', enabled:true,
+    steps:[{role:'Dev',work:'核对交付物'},{role:'QA',work:'复核结果'}],
+    device:'Ops', advisor:'Advisor', manager:'Manager'}
+}
+const ticket = flow.observe(input)
+// 收到独立核实的回调后，重新读取当前 input。保留回调原有的动作编号和岗位。
+const status = flow.report(currentInput, {actionId,role,outcome,evidenceRef})
+```
+
+原单状态支持 `todo`、`blocked`、`review`。2 到 8 个普通岗位及三个异常处理岗须互异且已登记。来源未核实或会话忙碌时等待。设备不可用时转设备岗，设备恢复后继续原步骤。普通岗可通过、退回第一岗或提出争议（`pass/reject/dispute`）。顾问解决后返回原岗，未解决交经理（`resolved/unresolved`）。经理只接受 `resolved`。全员通过后等待原单更新，正式验收仍由原系统决定。
+
 ## 岗位下的跨机任务
 
 `registerCompanyLinks(company, read)` 注册一个同步读取函数，返回注销函数。每次导航时读取当前可信快照，并核对原单、阶段订阅和执行会话。接入端先确认当前用户访问权、设备实例、主会话归属及所有附加执行会话。示例如下。

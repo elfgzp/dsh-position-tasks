@@ -1,6 +1,7 @@
 import { connect } from './company.js'
 import { navigationService } from './navigation.js'
 import { openFlow } from './flow.js'
+import { openMemberFlow } from './member.js'
 
 export const name = 'dsh-position-tasks'
 export const inject = ['positions']
@@ -13,6 +14,7 @@ export function taskView(positions) {
     version: 1,
     ...navigationService(),
     openFlow: options => openFlow(positions, options),
+    openMemberFlow: options => openMemberFlow(positions, options),
     connect: options => connect(positions, options),
     // The adapter supplies a verified seat and a single device's SDK snapshot.
     // A run ending is not a decision on the underlying company card.
