@@ -1,0 +1,13 @@
+{
+  "name": "@elfgzp/dsh-position-tasks",
+  "version": "0.1.0-alpha.1",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:elfgzp/dsh-position-tasks",
+  "engines": {"node":"^22.19.0 || >=24"},
+  "exports": {".":"./index.js","./package.json":"./package.json"},
+  "main":"./index.js",
+  "files":["index.js","cordis.patch.yml"],
+  "scripts":{"test":"node --test"},
+  "dsh":{"bundle":{"patch":"./cordis.patch.yml"}}
+}
