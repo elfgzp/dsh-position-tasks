@@ -107,3 +107,23 @@ const detach = ctx.positionTasks.registerCompanyLinks(company, () => ({
 ## 验证
 
 `node --test` 运行单元和回归测试。设置 `COMPANY_DIR`、`POSITION_DIR` 为源码目录，`DSH_MODULES` 为含 Cordis 的 node_modules 目录，运行 `node role-integration.mjs`。它使用临时 DSH_HOME、真实插件和模拟会话，覆盖忙碌、阻塞解除、汇报、复核、原会话退回、跨机导航和终态退出。需要支持 navigation 的岗位插件。原看板分组和 Chrome 验证另外见 `integration.mjs`。
+
+### 已有 Company 原单的只读接入
+
+仓库的 `adapters/native.mjs` 供已有本机 Company 服务的宿主单独部署，插件包默认不启用。它从同一事务读取 `inbox_cards` 与 `company_stages`，以 `companyResources.demand()` 为范围。每次只认当前模板、原单版本、阶段订阅、可信本机设备和已核实的本机会话。项目暂停、职责不明、设备未获准或库有活动日志时，保留原有导航。跟进岗不会替换执行岗。
+
+```js
+// control 为同版 Company 的 packages/control/index.js。
+// readView 返回岗位插件校验后的本机视图。
+// placed 必须核实会话唯一属于该工作区且未归档。
+const reader = attachNative({
+  api: ctx.positionTasks, host: ctx.companyResources,
+  path: nativeDb, control, readView, placed
+})
+const status = reader.health()
+const facts = reader.receipts(project, id, version)
+// 卸载时注销唯一导航提供方。
+reader.close()
+```
+
+`sourceRead` 表示原单读取成功。设备资格另看 `deviceReady`。原生执行回执只读取同卡、同版本、同设备和会话的唯一尝试，按原引擎逐条校验，返回序号和类型。缺失、冲突或证据不全时返回空数组。它不签发任务，也不会把签收或工具结果算作验收。岗位处理结论仍须走上面的 `flow.report`。运行 `COMPANY_DIR=/path/to/dsh-company node --test` 可使用实际 Company 回执规则核对适配器。
